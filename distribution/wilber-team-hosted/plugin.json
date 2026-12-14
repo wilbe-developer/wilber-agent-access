@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wilber-team-hosted",
+  "version": "0.1.0",
+  "description": "Connect to your approved Wilber Team tools with your own Wilbe account. No local helper is required.",
+  "author": { "name": "Wilbe", "url": "https://wilbe.com" },
+  "homepage": "https://app.wilbe.com/profile?tab=ai-access",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Wilber Team",
+        "shortDescription": "Connect to your Wilber tools",
+        "longDescription": "Use the Wilber workflows and operating data that your own Wilbe account is authorised to access.",
+        "developerName": "Wilbe",
+        "category": "Productivity",
+        "capabilities": ["Read", "Interactive"],
+        "defaultPrompt": "Run wilber_access_get and show my Wilbe identity, role and permissions. Do not modify anything."
+      }
+    }
+  }
+}
