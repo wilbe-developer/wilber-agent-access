@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "wilber": {
+      "type": "streamable-http",
+      "url": "https://app.wilbe.com/api/wilber/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "client": { "mode": "dcr" },
+            "authorizationUrl": "https://iatercfyoclqxmohyyke.supabase.co/auth/v1/oauth/authorize",
+            "tokenUrl": "https://iatercfyoclqxmohyyke.supabase.co/auth/v1/oauth/token",
+            "registrationUrl": "https://iatercfyoclqxmohyyke.supabase.co/auth/v1/oauth/clients/register"
+          }
+        }
+      }
+    }
+  }
+}

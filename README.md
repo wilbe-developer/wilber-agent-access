@@ -4,6 +4,15 @@ Current release: [Wilber Agent Access 0.12.0](https://github.com/wilbe-developer
 
 This is the official Wilber Agent Access marketplace. It installs the Wilber skill, CLI, and secure live connection in a supported personal agent client. The repository contains no Wilber credentials, workflow data, or access authority.
 
+## First-time setup in a browser
+
+Start at [Wilbe Profile Settings → AI Access](https://app.wilbe.com/profile?tab=ai-access). Copy the setup prompt into Claude or Codex. The prompt uses the matching setup path for that chat, then verifies your Wilbe identity and permissions.
+
+- **Claude, for Wilbe team members:** In [Claude Connectors](https://claude.ai/customize/connectors), add a custom connector named **Wilber Team** with `https://app.wilbe.com/api/wilber/mcp`. Use OAuth with **Automatic registration (DCR)** if asked. Sign in with your own Wilbe account, approve the connection, and enable the connector in the chat. Claude Code can start setup with `claude mcp add --web wilber https://app.wilbe.com/api/wilber/mcp` where that command is available. Ask Claude to run `wilber_access_get` in the intended chat. No local helper is needed for the hosted tools.
+- **Codex in a browser or a Cloud task:** The marketplace install below uses a local helper and does not connect Cloud. Use the hosted Wilber Team connection only if ChatGPT Plugins makes it available to your account, or if your account offers **Add custom MCP server** and lets you add the URL above with OAuth. If that option is unavailable or won't connect, use Claude's browser setup or Codex desktop with **This computer**. An Installed label is not proof of a connection.
+
+The hosted package in `distribution/wilber-team-hosted` is for private compatibility testing. It is not a public directory listing, and importing it does not grant access to the connector. The existing marketplace entry and its local sign-in are unchanged. Founders and Captains should keep using their existing role-specific setup below.
+
 ## Install with Claude Code
 
 ```bash
