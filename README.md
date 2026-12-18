@@ -1,6 +1,6 @@
 # Wilber Agent Access
 
-Current release: [Wilber Agent Access 0.12.0](https://github.com/wilbe-developer/wilber-agent-access/releases/tag/v0.12.0), for founders, Captains and team members using Claude Code or Codex.
+Current release: [Wilber Agent Access 0.13.0](https://github.com/wilbe-developer/wilber-agent-access/releases/tag/v0.13.0), for founders, Captains and team members using Claude Code or Codex, with a team-member setup route for Grok Bot.
 
 This is the official Wilber Agent Access marketplace. It installs the Wilber skill, CLI, and secure live connection in a supported personal agent client. The repository contains no Wilber credentials, workflow data, or access authority.
 
@@ -47,6 +47,27 @@ codex plugin add wilber-agent-access@wilbe
 
 After installation, open a fresh task when Codex requires one. In that task, resolve the plugin's source path and run its bundled command for your role: `bin/wilber auth login --audience founder` for a portfolio founder, `bin/wilber auth login --audience captain` for a Captain, or `bin/wilber auth login` for a team member. Codex opens Wilbe in the browser. Sign in with your own Wilbe account and approve the connection, then run `bin/wilber doctor`.
 
+## Grok Bot (team members)
+
+Copy the setup prompt from Wilbe Profile Settings > Agent Access into your Bot. The Bot installs the official CLI on its own cloud computer and uses Wilbe browser authorization in the same computer's browser. This is a thin-client and private skill setup; Grok's ordinary web chat is a separate client.
+
+All Bots on a Grok user account share the computer, browser and command-line credentials. Confirm that account-wide boundary with the owner before connecting. On that computer, use Node.js 22 or newer and retrieve the official versioned marketplace release:
+
+```sh
+release_dir=$(mktemp -d)
+git clone --depth 1 --branch v0.13.0 https://github.com/wilbe-developer/wilber-agent-access.git "$release_dir/release"
+node "$release_dir/release/plugins/wilber-agent-access/bin/install-grok-bot.mjs"
+/workspace/wilber/bin/wilber whoami --json
+```
+
+If the existing connection is missing or expired, run the absolute launcher's `auth login` command, keep the process running and approve Wilbe access on the Bot's cloud browser. For a fresh login when the browser cannot be opened automatically, use `auth login --no-browser` and open the generated address in that same cloud browser. Never open the loopback callback on another computer or copy the authorization address or code into chat. If the callback cannot complete, report that failure. A connection to a different account requires the owner's instruction before changing it.
+
+Run `/workspace/wilber/bin/wilber doctor` and `whoami --json`, then save `/workspace/wilber/GROK-BOT-INSTRUCTIONS.md` as a private Grok Bot skill and enable it for the intended Bot. Use it in a fresh chat to list tools and make one permitted read-only call. The CLI discovery and invocation commands are `tools list` and `tools call <name> [--arguments-file <private-json-file>]`.
+
+The installer is idempotent. Repeat it from an official versioned release to repair missing files after a computer update or to update to an approved version. The launcher and private OAuth credential remain under `/workspace/wilber`, and the installer neither prints nor replaces that credential. Reverify the identity and refresh the native skill instructions afterward. Use `update --check` to discover the server's current release and repeat the matching tagged installation, rather than installing a desktop plugin. The credential is account-wide on Grok Bot; a skill is not a security boundary. Revoke the grant through Wilbe Profile Settings > Agent Access when access should end.
+
+The CLI's local installation and loopback authorization path have synthetic integration tests. The intended Grok Bot cloud computer and native skill activation still need to be verified with its human owner.
+
 ## Verify Wilber
 
 Start a new task and ask:
@@ -70,7 +91,7 @@ The team login above opens Wilbe in the browser and stores the resulting OAuth g
 
 ## Versioning and provenance
 
-The current CLI and Claude plugin version is `0.12.0`. The Codex plugin reports `0.12.0+codex.20261119`; the suffix identifies its Codex build of the same release. Both marketplace catalogs install the plugin from `plugins/wilber-agent-access`.
+The current CLI and Claude plugin version is `0.13.0`. The Codex plugin reports `0.13.0+codex.20261218`; the suffix identifies its Codex build of the same release. Both marketplace catalogs install the plugin from `plugins/wilber-agent-access`.
 
 GitHub shows the last commit message beside each folder. An older release number beside `.agents/plugins` or `.claude-plugin` records when that catalog last changed. Check the plugin manifests and [release notes](https://github.com/wilbe-developer/wilber-agent-access/releases/latest) for the current version.
 

@@ -16,6 +16,18 @@ wilber doctor
 
 For founders and Captains, select the matching `--audience` command. Keep the task running while Wilber checks approval automatically. If the task was interrupted or approval timed out, run the same login command again to start a new request. Use `wilber auth login --help` for the role choices and recovery steps. The browser shows the signed-in identity and a permission checklist. Approval creates a narrow connection bound to the configured Wilber endpoint. The latest plugin upgrades eligible existing connections in place and automatically rotates short-lived access credentials while used. After 90 days without renewal, sign in again. An update does not restore revoked or previously expired connections. The local MCP proxy shares it. Use the MCP tools returned for that connection rather than team-only CLI workflow commands. Revoke access in Profile Settings > AI access; `auth logout` only removes the device's stored credential.
 
+## Grok Bot and direct tools
+
+Team members on Grok Bot use the absolute `/workspace/wilber/bin/wilber` launcher, with their private account-wide authorization. Run the same live MCP operations exposed to other clients:
+
+```sh
+/workspace/wilber/bin/wilber tools list
+/workspace/wilber/bin/wilber tools call wilber_access_get
+/workspace/wilber/bin/wilber tools call <advertised-tool> --arguments-file <private-json-file>
+```
+
+The CLI refuses a tool absent from the current connection's live list; server permission checks and review requirements apply on every call. For secret handoffs, account exports and file preparation use the dedicated commands so private material is handled through their established mechanisms. See [Grok Bot private skill setup](grok-bot.md) for installation, same-computer OAuth and fresh-chat verification.
+
 ## Workflows
 
 ```bash

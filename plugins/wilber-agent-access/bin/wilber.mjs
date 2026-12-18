@@ -34,7 +34,7 @@ import { transferScopedFile } from "./file-transfer.mjs";
 import { exportScopedAccount } from "./account-export.mjs";
 import { renewScopedCredential, withCredentialLock } from "./scoped-renewal.mjs";
 
-const VERSION = "0.12.0";
+const VERSION = "0.13.0";
 const DEFAULT_ENDPOINT = "https://app.wilbe.com/api/wilber/mcp";
 const DEFAULT_KEYCHAIN_SERVICE = "com.wilbe.wilber-agent-access";
 const DEFAULT_KEYCHAIN_ACCOUNT = "default";
@@ -169,7 +169,7 @@ function sleep(milliseconds) {
 
 function detectClientHost() {
   const override = String(process.env.WILBER_CLIENT_HOST || "").toLowerCase();
-  if (["claude", "codex"].includes(override)) return override;
+  if (["claude", "codex", "grok-bot"].includes(override)) return override;
   if (
     process.env.CLAUDECODE ||
     process.env.CLAUDE_CODE_ENTRYPOINT ||
@@ -861,7 +861,7 @@ async function beginLoopbackCallback(state) {
   };
 }
 
-async function browserOauthLogin() {
+async function browserOauthLogin({ noBrowser = false } = {}) {
   const { resource, metadata } = await discoverOauth();
   const state = randomBytes(24).toString("base64url");
   const codeVerifier = randomBytes(48).toString("base64url");
@@ -900,7 +900,7 @@ async function browserOauthLogin() {
       scope: (resource.scopes_supported || ["email"]).join(" "),
     }).toString();
     line("Opening Wilbe to authorize this device...");
-    if (!openBrowser(authorizationUrl.toString())) {
+    if (noBrowser || !openBrowser(authorizationUrl.toString())) {
       line(`Open this URL in your browser:\n${authorizationUrl}`);
     }
     const code = await callback.wait();
@@ -1097,6 +1097,42 @@ export async function callTool(name, argumentsValue = {}, suppliedToken = null, 
   }
 }
 
+async function handleTools(action, args, flags) {
+  if (action === "list" && args.length === 0) {
+    jsonOutput(await rpcRequest("tools/list"));
+    return;
+  }
+  if (action !== "call" || args.length !== 1 || !/^wilber_[a-z0-9_]+$/.test(args[0])) {
+    throw new WilberCliError("Usage: wilber tools list | wilber tools call <name> [--arguments-file <json-file>]");
+  }
+  const name = args[0];
+  // Use the existing device-private workflows for secret and file handoffs.
+  if (name.startsWith("wilber_media_credentials_") || name === "wilber_account_export" ||
+      ["wilber_build_file_prepare", "wilber_build_material_prepare", "wilber_community_file_prepare", "wilber_community_forum_file_prepare"].includes(name)) {
+    throw new WilberCliError("Use Wilber's dedicated media credentials, account export, or file upload command for this private handoff.");
+  }
+  let input = {};
+  if (flags["arguments-file"] !== undefined) {
+    if (typeof flags["arguments-file"] !== "string") throw new WilberCliError("Supply a local JSON file with --arguments-file.");
+    try {
+      input = JSON.parse(await readFile(flags["arguments-file"], "utf8"));
+    } catch {
+      throw new WilberCliError("Could not read the tool arguments JSON file.");
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new WilberCliError("Tool arguments must be a JSON object.");
+    }
+  }
+  const connection = await resolveToken();
+  const listed = await rpcRequest("tools/list", {}, connection.token);
+  if (!listed?.tools?.some((tool) => tool.name === name)) {
+    throw new WilberCliError("The current Wilber connection does not list that tool.", { code: "tool_unavailable" });
+  }
+  // Keep discovery and invocation on the same credential. A concurrent login
+  // on the shared computer must not substitute a different user's connection.
+  jsonOutput(await callTool(name, input, connection.token));
+}
+
 async function listWorkflows() {
   return callTool("wilber_workflows_list");
 }
@@ -1287,6 +1323,7 @@ async function handleAuth(action, flags) {
       throw new WilberCliError("Do not pass access tokens as command-line arguments. Run `wilber auth login` for browser authorization.");
     }
     if (flags.manual === true) {
+      if (detectClientHost() === "grok-bot") throw new WilberCliError("Use Wilbe browser authorization on the Grok Bot cloud computer.");
       const token = await readHidden("Wilber personal access token: ");
       const profile = await callTool("wilber_access_get", {}, token);
       const storedIn = await saveToken(token);
@@ -1314,7 +1351,7 @@ async function handleAuth(action, flags) {
         }
       }
     }
-    const { profile, storedIn } = flags.audience ? await browserScopedLogin(flags.audience) : await browserOauthLogin();
+    const { profile, storedIn } = flags.audience ? await browserScopedLogin(flags.audience) : await browserOauthLogin({ noBrowser: flags["no-browser"] === true });
     line(`Connected as ${profile.identity.displayName || profile.identity.email}.`);
     line(`Browser authorization stored in ${storedIn}.`);
     return;
@@ -1741,6 +1778,9 @@ async function updateClient(flags) {
     else line(`Wilber Agent Access ${available} is available.`);
     return;
   }
+  if (host === "grok-bot") {
+    throw new WilberCliError(`Wilber Agent Access ${available} is available. Repeat the official Grok Bot release installer for that version to update the durable runtime. Keep your existing private connection.`, { code: "grok_bot_update_required" });
+  }
   if (!host || host === "unknown") {
     throw new WilberCliError(
       "A Wilber update is available. Ask your Claude or Codex agent to update Wilber Agent Access from the Wilbe marketplace.",
@@ -1773,6 +1813,7 @@ function authHelp() {
   line("Portfolio founder: wilber auth login --audience founder");
   line("Captain: wilber auth login --audience captain");
   line("Team member: wilber auth login");
+  line("Team member on a cloud computer: wilber auth login --no-browser; open the printed authorization URL in that same computer's browser.");
   line("Sign in with your own Wilbe account and review the permission checklist.");
   line("Keep this task running while approval completes; Wilber checks automatically.");
   line("If approval times out or this task was interrupted, run the matching login command again.");
@@ -1787,6 +1828,7 @@ function help() {
   line("  wilber auth login --audience founder|captain  Approve a scoped personal-agent connection");
   line("  wilber whoami [--json]");
   line("  wilber doctor [--json]");
+  line("  wilber tools list | wilber tools call <name> [--arguments-file <json-file>]");
   line("  wilber update [--check] [--json]");
   line("  wilber workflows <list|inspect|export|fork|validate|propose>");
   line("  wilber demand <campaigns|campaign|search|person|person-pipeline|campaign-events|source-routes|institutional-routes|institutional-route>");
@@ -1919,6 +1961,7 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   if (command === "doctor") return doctor(flags);
+  if (command === "tools") return handleTools(action, args, flags);
   if (command === "update") return updateClient(flags);
   if (command === "workflows") return handleWorkflows(action, args, flags);
   if (command === "demand") return handleDemand(action, args, flags);
